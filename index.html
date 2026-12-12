@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chứng từ bán hàng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f2f5f3; --surface:#ffffff; --fg:#16201b; --muted:#5b6a62; --line:#d8dfda;
+  --accent:#0d6b4d; --accent-fg:#ffffff; --accent-soft:#dcefe7;
+  --warn:#8a5a00; --warn-soft:#fbefd0; --danger:#b3261e;
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1512; --surface:#18201b; --fg:#e7eee9; --muted:#9aa9a1; --line:#2a352e;
+    --accent:#4cc59a; --accent-fg:#06241a; --accent-soft:#1c3329;
+    --warn:#f2c35b; --warn-soft:#3a2f10; --danger:#ff8a80; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1512; --surface:#18201b; --fg:#e7eee9; --muted:#9aa9a1; --line:#2a352e;
+  --accent:#4cc59a; --accent-fg:#06241a; --accent-soft:#1c3329;
+  --warn:#f2c35b; --warn-soft:#3a2f10; --danger:#ff8a80; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:1.5rem;line-height:1.2;margin:0;font-weight:700}
+.sub{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.tools{display:flex;gap:8px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--surface);
+  border-radius:9px;padding:8px 14px;font-weight:600;min-height:40px;text-decoration:none;color:inherit}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn:disabled{opacity:.55;cursor:default}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.row>*{min-width:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600;color:var(--muted)}
+.in{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px;min-height:42px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips .lab{font-size:.8rem;font-weight:600;color:var(--muted);margin-right:2px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-weight:500;min-height:34px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.notice{border-radius:10px;padding:10px 12px;background:var(--warn-soft);color:var(--warn);font-size:.9rem}
+.notice.err{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+.summary{margin:0;color:var(--muted);font-size:.9rem}
+.bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.list{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.t2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.who{font-weight:500;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.badge{font-size:.75rem;font-weight:600;border-radius:999px;padding:2px 10px}
+.badge.has{background:var(--accent-soft);color:var(--accent)}
+.badge.miss{background:var(--warn-soft);color:var(--warn)}
+.badge.unk{background:var(--line);color:var(--muted)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+@media (max-width:560px){.card{grid-template-columns:1fr}.acts{justify-content:flex-start}}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(560px,calc(100% - 24px));background:var(--surface);color:var(--fg)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg{padding:16px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0;font-size:1.1rem}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.pg{position:relative;flex:0 0 auto;width:84px;height:112px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.pg img{width:100%;height:100%;object-fit:cover;display:block}
+.pg button{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:999px;border:0;background:rgba(0,0,0,.7);color:#fff;line-height:1}
+.pdfbox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);display:flex;justify-content:space-between;gap:10px;align-items:center;overflow-wrap:anywhere}
+.fname{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.msg{margin:0;font-size:.9rem;color:var(--danger)}
+.msg.ok{color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:100;
+  background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:500;max-width:calc(100% - 32px)}
+details{font-size:.85rem;color:var(--muted)}
+details summary{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Chứng từ bán hàng</h1>
+      <p class="sub" id="sub">Đối chiếu danh sách bán hàng với chứng từ đã lưu trên Google Drive.</p>
+    </div>
+    <div class="tools">
+      <button class="btn" type="button" id="reload">Tải lại</button>
+      <button class="btn" type="button" id="settings">Cài đặt</button>
+    </div>
+  </header>
+
+  <div class="notice" id="setupNotice" hidden>Chưa cài đặt. Bấm <strong>Cài đặt</strong> để nhập link danh sách bán hàng (CSV) và link Apps Script.</div>
+  <div class="notice err" id="errBox" hidden></div>
+
+  <section class="panel" id="controls" hidden>
+    <div class="row">
+      <label class="f" for="month">Tháng<select class="in" id="month"></select></label>
+      <label class="f" for="q">Tìm<input class="in" id="q" type="search" placeholder="Số chứng từ, khách hàng, nhân viên" autocomplete="off"></label>
+    </div>
+    <div class="chips" id="typeChips" role="group" aria-label="Loại chứng từ"></div>
+    <div class="chips" id="statusChips" role="group" aria-label="Tình trạng"></div>
+  </section>
+
+  <div class="notice" id="lockNotice" hidden></div>
+  <p class="summary" id="summary" aria-live="polite"></p>
+  <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+  <details id="unmatched" hidden><summary id="unmatchedSum"></summary><ul id="unmatchedList"></ul></details>
+  <div class="list" id="list"></div>
+</div>
+
+<!-- Hộp thoại tải chứng từ -->
+<dialog id="dlgUpload">
+  <form class="dlg" id="uForm" method="dialog" novalidate>
+    <h2 id="uTitle"></h2>
+    <div class="meta" id="uSub"></div>
+    <div class="btns">
+      <button class="btn primary" type="button" id="uCam">Chụp ảnh</button>
+      <button class="btn" type="button" id="uPick">Chọn PDF hoặc ảnh</button>
+    </div>
+    <div id="uPreview"></div>
+    <div class="fname" id="uName"></div>
+    <label class="f" id="uPwRow" for="uPw" hidden>Mật khẩu tháng đã khóa<input class="in" id="uPw" type="password" autocomplete="off"></label>
+    <p class="msg" id="uMsg" role="alert" hidden></p>
+    <div class="foot">
+      <button class="btn" type="button" id="uCancel">Hủy</button>
+      <button class="btn primary" type="submit" id="uSave">Lưu lên Drive</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Hộp thoại xóa -->
+<dialog id="dlgDel">
+  <form class="dlg" id="dForm" method="dialog" novalidate>
+    <h2 id="dTitle"></h2>
+    <div class="meta">File được chuyển vào Thùng rác của Drive và khôi phục được trong 30 ngày.</div>
+    <label class="f" id="dPwRow" for="dPw" hidden>Mật khẩu tháng đã khóa<input class="in" id="dPw" type="password" autocomplete="off"></label>
+    <p class="msg" id="dMsg" role="alert" hidden></p>
+    <div class="foot">
+      <button class="btn" type="button" id="dCancel">Hủy</button>
+      <button class="btn danger" type="submit" id="dGo">Xóa file</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Hộp thoại cài đặt -->
+<dialog id="dlgSet">
+  <form class="dlg" id="sForm" method="dialog" novalidate>
+    <h2>Cài đặt</h2>
+    <label class="f" for="sCsv">Link CSV của sheet IN (Xuất bản lên web, định dạng CSV)<input class="in" id="sCsv" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&output=csv" autocomplete="off"></label>
+    <label class="f" for="sApi">Link Apps Script (kết thúc bằng /exec)<input class="in" id="sApi" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
+    <div class="meta">Hai link này chỉ lưu trên thiết bị này, không nằm trong mã nguồn trang web.</div>
+    <div class="btns"><button class="btn" type="button" id="sLink">Tạo liên kết cài đặt cho thiết bị khác</button></div>
+    <input class="in" id="sLinkOut" type="text" readonly hidden aria-label="Liên kết cài đặt">
+    <p class="msg" id="sMsg" role="alert" hidden></p>
+    <div class="foot">
+      <button class="btn" type="button" id="sCancel">Đóng</button>
+      <button class="btn primary" type="submit" id="sSave">Lưu</button>
+    </div>
+  </form>
+</dialog>
+
+<input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="inPick" accept="application/pdf,image/*" multiple hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+/* CORE-START: các hàm thuần, không đụng tới giao diện (có thể chạy thử riêng) */
+function p2(n){return String(n).padStart(2,'0')}
+function parseCSV(text){
+  if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
+  var rows=[],row=[],f='',q=false;
+  for(var i=0;i<text.length;i++){
+    var c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){f+='"';i++} else q=false }
+      else f+=c;
+    }else if(c==='"') q=true;
+    else if(c===','){row.push(f);f=''}
+    else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}
+    else if(c!=='\r') f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function parseVN(s){
+  s=String(s==null?'':s).trim();
+  if(!s||s==='-') return 0;
+  var neg=false;
+  if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1).trim()}
+  if(s[0]==='-'){neg=true;s=s.slice(1)}
+  s=s.replace(/\s+/g,'').replace(/\./g,'').replace(',','.');
+  var n=parseFloat(s);
+  if(isNaN(n)) return 0;
+  return neg?-n:n;
+}
+function norm(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ').trim();
+}
+function toISODate(s){
+  s=String(s||'').trim();
+  var m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  if(m) return m[1]+'-'+p2(m[2])+'-'+p2(m[3]);
+  m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  if(m){
+    var mo=+m[1],d=+m[2];
+    if(mo>12&&d<=12){var t=mo;mo=d;d=t}
+    if(mo<1||mo>12||d<1||d>31) return null;
+    return m[3]+'-'+p2(mo)+'-'+p2(d);
+  }
+  return null;
+}
+function typeOf(so){
+  var u=String(so).toUpperCase();
+  if(u.indexOf('BH')===0) return 'BH';
+  if(u.indexOf('BTL')===0) return 'BTL';
+  if(u.indexOf('BGG')===0) return 'BGG';
+  return 'KHAC';
+}
+/* Quy tắc đặt tên: phải giống hệt Code.gs */
+function keyOf(so){return String(so||'').replace(/[\\\/:*?"<>|]+/g,'-').trim()}
+function cleanName(s){return String(s||'').replace(/[\\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)}
+function fileNameOf(so,iso,khach,ext){
+  var p=iso.split('-');
+  return keyOf(so)+'_'+p[2]+'-'+p[1]+'-'+p[0]+'_'+cleanName(khach)+'.'+ext;
+}
+function buildVouchers(text){
+  var rows=parseCSV(text);
+  if(rows.length<2) return {error:'File CSV trống.'};
+  var head=rows[0].map(norm);
+  var iSo=head.findIndex(function(h){return h==='so chung tu'});
+  var iDate=head.findIndex(function(h){return h==='ngay hach toan'});
+  var iKh=head.findIndex(function(h){return h==='ten khach hang'});
+  var iNv=head.findIndex(function(h){return h.replace(/ /g,'')==='nvbh'||h==='ten nhan vien ban hang'});
+  var iAmt=head.findIndex(function(h){return h.indexOf('thanh tien')===0});
+  var miss=[];
+  if(iSo<0)miss.push('Số chứng từ');
+  if(iDate<0)miss.push('Ngày hạch toán');
+  if(iKh<0)miss.push('Tên khách hàng');
+  if(miss.length) return {error:'Không thấy cột: '+miss.join(', ')+'. Kiểm tra lại link CSV (cần đúng sheet IN).'};
+  var map=new Map();
+  for(var r=1;r<rows.length;r++){
+    var row=rows[r];
+    var so=(row[iSo]||'').trim();
+    if(!so) continue;
+    var v=map.get(so);
+    if(!v){
+      var date=toISODate(row[iDate]);
+      v={so:so,date:date,ym:date?date.slice(0,7):'',khach:(row[iKh]||'').trim(),
+         nv:iNv>=0?(row[iNv]||'').trim():'',total:0,lines:0,type:typeOf(so)};
+      map.set(so,v);
+    }
+    v.lines++;
+    if(iAmt>=0) v.total+=parseVN(row[iAmt]);
+  }
+  var all=Array.from(map.values());
+  var ok=all.filter(function(v){return v.date});
+  ok.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(a.so<b.so?1:-1)});
+  return {vouchers:ok,skipped:all.length-ok.length};
+}
+/* Ghép các ảnh JPEG thành một file PDF, mỗi ảnh một trang */
+function buildPdf(pages){
+  var enc=new TextEncoder(),chunks=[],offset=0,offs=[];
+  function push(x){var b=typeof x==='string'?enc.encode(x):x;chunks.push(b);offset+=b.length}
+  function obj(id){offs[id]=offset;push(id+' 0 obj\n')}
+  var n=pages.length,total=2+3*n;
+  push('%PDF-1.4\n');
+  push(new Uint8Array([0x25,0xE2,0xE3,0xCF,0xD3,0x0A]));
+  obj(1);push('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  var kids=[];
+  for(var i=0;i<n;i++) kids.push((3+3*i)+' 0 R');
+  obj(2);push('<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>\nendobj\n');
+  for(var j=0;j<n;j++){
+    var pg=pages[j],pw=595,ph=Math.max(1,Math.round(595*pg.h/pg.w));
+    var pid=3+3*j,cid=pid+1,iid=pid+2;
+    obj(pid);push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+iid+' 0 R >> >> /Contents '+cid+' 0 R >>\nendobj\n');
+    var content='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
+    obj(cid);push('<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream\nendobj\n');
+    obj(iid);push('<< /Type /XObject /Subtype /Image /Width '+pg.w+' /Height '+pg.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+pg.bytes.length+' >>\nstream\n');
+    push(pg.bytes);push('\nendstream\nendobj\n');
+  }
+  var xref=offset;
+  push('xref\n0 '+(total+1)+'\n0000000000 65535 f \n');
+  for(var k=1;k<=total;k++) push(String(offs[k]).padStart(10,'0')+' 00000 n \n');
+  push('trailer\n<< /Size '+(total+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  var out=new Uint8Array(offset),pos=0;
+  chunks.forEach(function(c){out.set(c,pos);pos+=c.length});
+  return out;
+}
+/* CORE-END */
+
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id)};
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  var TYPES=[['BH','Bán hàng'],['BTL','Trả lại'],['BGG','Giảm giá'],['KHAC','Khác'],['ALL','Tất cả']];
+  var STATUSES=[['missing','Chưa có chứng từ'],['has','Đã có'],['all','Tất cả']];
+
+  var S={cfg:{csv:'',api:''},vouchers:[],skipped:0,month:'',type:'BH',status:'missing',q:'',
+         drive:{},serverMonth:'',pw:'',csvErr:'',driveErr:'',loaded:false,loadingDrive:false};
+
+  function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+  function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  var toastTimer=null;
+  function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},3200)}
+  function clientMonth(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)}
+  function curMonth(){return S.serverMonth||clientMonth()}
+  function fmtMonth(ym){var p=ym.split('-');return 'Tháng '+Number(p[1])+'/'+p[0]}
+  function fmtDate(iso){var p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+  function fmtVND(n){var r=Math.round(n);return (r<0?'-':'')+new Intl.NumberFormat('vi-VN').format(Math.abs(r))+' đ'}
+  function safeDriveUrl(u){return /^https:\/\/drive\.google\.com\//.test(u)?u:''}
+
+  /* ---------- cài đặt ---------- */
+  function loadCfg(){
+    S.cfg.csv=lsGet('ctbh_csv');S.cfg.api=lsGet('ctbh_api');
+    var h=location.hash;
+    if(h.indexOf('#setup=')===0){
+      try{
+        var c=JSON.parse(atob(decodeURIComponent(h.slice(7))));
+        if(/^https:\/\//.test(c.csv||'')&&/^https:\/\//.test(c.api||'')){
+          S.cfg.csv=c.csv;S.cfg.api=c.api;lsSet('ctbh_csv',c.csv);lsSet('ctbh_api',c.api);
+          setTimeout(function(){toast('Đã cài đặt xong cho thiết bị này')},300);
+        }
+      }catch(e){}
+      try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+    }
+  }
+
+  /* ---------- tải dữ liệu ---------- */
+  async function loadCsv(){
+    S.csvErr='';
+    try{
+      var r=await fetch(S.cfg.csv,{cache:'no-store'});
+      if(!r.ok) throw new Error('Mã lỗi '+r.status);
+      var res=buildVouchers(await r.text());
+      if(res.error) throw new Error(res.error);
+      S.vouchers=res.vouchers;S.skipped=res.skipped;S.loaded=true;
+      var months=monthsOf();
+      if(!months.length) throw new Error('Không có chứng từ nào có ngày đọc được.');
+      if(months.indexOf(S.month)<0) S.month=months[0];
+    }catch(e){
+      S.csvErr='Không đọc được danh sách bán hàng: '+(e&&e.message?e.message:e)+'. Kiểm tra link CSV ở Cài đặt.';
+      S.loaded=false;
+    }
+  }
+  function monthsOf(){
+    var set={};S.vouchers.forEach(function(v){set[v.ym]=1});
+    return Object.keys(set).sort().reverse();
+  }
+  async function loadDrive(ym,force){
+    if(!S.cfg.api||!ym) return;
+    if(S.drive[ym]&&!force) return;
+    S.driveErr='';S.loadingDrive=true;render();
+    try{
+      var r=await fetch(S.cfg.api+(S.cfg.api.indexOf('?')<0?'?':'&')+'action=list&months='+ym+'&t='+Date.now());
+      var j=await r.json();
+      if(!j.ok) throw new Error(j.message||j.error||'Lỗi không rõ');
+      S.serverMonth=j.currentMonth||S.serverMonth;
+      var m=j.months[ym]||{files:[],unmatched:[],locked:false};
+      var by={};m.files.forEach(function(f){(by[f.key]=by[f.key]||[]).push(f)});
+      S.drive[ym]={by:by,unmatched:m.unmatched||[]};
+    }catch(e){
+      S.driveErr='Không kết nối được Google Drive (Apps Script): '+(e&&e.message?e.message:e)+'. Kiểm tra link ở Cài đặt và quyền truy cập "Bất kỳ ai".';
+    }
+    S.loadingDrive=false;
+  }
+  async function reloadAll(){
+    S.drive={};
+    $('reload').disabled=true;
+    if(S.cfg.csv) await loadCsv();
+    render();
+    if(S.cfg.api&&S.month) await loadDrive(S.month,true);
+    $('reload').disabled=false;
+    render();
+  }
+
+  /* ---------- hiển thị ---------- */
+  function statusOf(v){
+    var d=S.drive[v.ym];
+    if(!S.cfg.api||!d) return {k:'unknown',files:[]};
+    var f=d.by[keyOf(v.so)]||[];
+    return {k:f.length?'has':'missing',files:f};
+  }
+  function inMonth(){return S.vouchers.filter(function(v){return v.ym===S.month})}
+  function render(){
+    $('setupNotice').hidden=!!(S.cfg.csv&&S.cfg.api);
+    var errs=[S.csvErr,S.driveErr].filter(Boolean);
+    $('errBox').hidden=!errs.length;$('errBox').textContent=errs.join(' ');
+    $('controls').hidden=!S.loaded;
+    if(!S.loaded){$('list').textContent='';$('summary').textContent='';$('bar').hidden=true;$('lockNotice').hidden=true;$('unmatched').hidden=true;return}
+
+    // tháng
+    var sel=$('month'),months=monthsOf(),cm=curMonth();
+    var sig=months.join('|')+'#'+cm+'#'+S.month;
+    if(sel.getAttribute('data-sig')!==sig){
+      sel.textContent='';
+      months.forEach(function(ym){
+        var o=el('option',null,fmtMonth(ym)+(ym===cm?' (tháng hiện tại)':' (đã khóa)'));o.value=ym;sel.appendChild(o);
+      });
+      sel.value=S.month;sel.setAttribute('data-sig',sig);
+    }
+
+    var mv=inMonth();
+    var ofType=mv.filter(function(v){return S.type==='ALL'||v.type===S.type});
+    var counts={};TYPES.forEach(function(t){counts[t[0]]=t[0]==='ALL'?mv.length:mv.filter(function(v){return v.type===t[0]}).length});
+    chips('typeChips','Loại',TYPES.filter(function(t){return counts[t[0]]>0||t[0]==='ALL'||t[0]==='BH'}).map(function(t){return [t[0],t[1]+' ('+counts[t[0]]+')']}),S.type,function(k){S.type=k;render()});
+
+    var withSt=ofType.map(function(v){return {v:v,st:statusOf(v)}});
+    var nHas=withSt.filter(function(x){return x.st.k==='has'}).length;
+    var nMiss=withSt.filter(function(x){return x.st.k==='missing'}).length;
+    var known=!!(S.cfg.api&&S.drive[S.month]);
+    if(known){
+      chips('statusChips','Tình trạng',[['missing','Chưa có chứng từ ('+nMiss+')'],['has','Đã có ('+nHas+')'],['all','Tất cả ('+ofType.length+')']],S.status,function(k){S.status=k;render()});
+    }else $('statusChips').textContent='';
+
+    var q=norm(S.q);
+    var rows=withSt.filter(function(x){
+      if(known&&S.status==='missing'&&x.st.k!=='missing') return false;
+      if(known&&S.status==='has'&&x.st.k!=='has') return false;
+      if(q&&norm(x.v.so+' '+x.v.khach+' '+x.v.nv).indexOf(q)<0) return false;
+      return true;
+    });
+
+    var locked=S.month!==cm;
+    $('lockNotice').hidden=!locked;
+    if(locked) $('lockNotice').textContent=fmtMonth(S.month)+' đã khóa. Thêm, thay hoặc xóa chứng từ của tháng này cần nhập mật khẩu.';
+
+    var sum=ofType.length+' chứng từ'+(known?' · đã có '+nHas+' · chưa có '+nMiss:'')+(S.loadingDrive?' · đang kiểm tra Drive…':'');
+    if(S.skipped) sum+=' · bỏ qua '+S.skipped+' chứng từ vì không đọc được ngày';
+    $('summary').textContent=sum;
+    $('bar').hidden=!(known&&ofType.length);
+    if(known&&ofType.length) $('barFill').style.width=Math.round(100*nHas/ofType.length)+'%';
+
+    var um=known?S.drive[S.month].unmatched:[];
+    $('unmatched').hidden=!um.length;
+    if(um.length){
+      $('unmatchedSum').textContent=um.length+' file trong thư mục tháng này không đặt tên đúng quy tắc, app không nhận ra';
+      var ul=$('unmatchedList');ul.textContent='';um.forEach(function(n){ul.appendChild(el('li',null,n))});
+    }
+
+    var list=$('list');list.textContent='';
+    if(!rows.length){
+      list.appendChild(el('div','empty',known&&S.status==='missing'&&ofType.length&&!q?'Tất cả chứng từ của lựa chọn này đã có file.':'Không có chứng từ nào khớp bộ lọc.'));
+      return;
+    }
+    rows.forEach(function(x){list.appendChild(card(x.v,x.st))});
+  }
+  function chips(id,label,items,cur,onPick){
+    var box=$(id);box.textContent='';
+    box.appendChild(el('span','lab',label));
+    items.forEach(function(it){
+      var b=el('button','chip',it[1]);b.type='button';b.setAttribute('aria-pressed',it[0]===cur?'true':'false');
+      b.addEventListener('click',function(){onPick(it[0])});box.appendChild(b);
+    });
+  }
+  function card(v,st){
+    var c=el('article','card'),main=el('div','main'),t=el('div','t2');
+    t.appendChild(el('strong',null,v.so));
+    var label=st.k==='has'?'Đã có'+(st.files.length>1?' ('+st.files.length+' file)':''):st.k==='missing'?'Chưa có':'Chưa kiểm tra';
+    t.appendChild(el('span','badge '+(st.k==='has'?'has':st.k==='missing'?'miss':'unk'),label));
+    main.appendChild(t);
+    main.appendChild(el('div','who',v.khach||'(không có tên khách)'));
+    main.appendChild(el('div','meta',fmtDate(v.date)+' · '+(v.nv||'chưa có NVBH')+' · '+fmtVND(v.total)+' · '+v.lines+' dòng hàng'));
+    c.appendChild(main);
+    var a=el('div','acts');
+    if(st.k==='has'){
+      var url=safeDriveUrl(st.files[0].url);
+      if(url){var open=el('a','btn','Mở file');open.href=url;open.target='_blank';open.rel='noopener';a.appendChild(open)}
+      var rep=el('button','btn','Thay file');rep.type='button';rep.addEventListener('click',function(){openUpload(v,true)});a.appendChild(rep);
+      var del=el('button','btn danger','Xóa');del.type='button';del.addEventListener('click',function(){openDelete(v,st.files[0])});a.appendChild(del);
+    }else if(st.k==='missing'){
+      var add=el('button','btn primary','Thêm chứng từ');add.type='button';add.addEventListener('click',function(){openUpload(v,false)});a.appendChild(add);
+    }
+    c.appendChild(a);
+    return c;
+  }
+
+  /* ---------- gọi Apps Script ---------- */
+  async function post(payload){
+    var r=await fetch(S.cfg.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    return r.json();
+  }
+  function errText(j){
+    if(j&&j.message) return j.message;
+    return 'Lỗi không rõ, thử lại sau.';
+  }
+  function showMsg(id,text,ok){var m=$(id);m.textContent=text;m.hidden=!text;m.className='msg'+(ok?' ok':'')}
+  function toBase64(blob){
+    return new Promise(function(res,rej){
+      var fr=new FileReader();
+      fr.onload=function(){var s=String(fr.result);res(s.slice(s.indexOf(',')+1))};
+      fr.onerror=function(){rej(fr.error)};
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  /* ---------- tải chứng từ ---------- */
+  var U=null;
+  function revokeAll(){if(U)U.pages.forEach(function(p){URL.revokeObjectURL(p.url)})}
+  function openUpload(v,replace){
+    if(!S.cfg.api){toast('Chưa cài link Apps Script');return}
+    U={v:v,replace:replace,pages:[],pdf:null,busy:false};
+    $('uTitle').textContent=(replace?'Thay chứng từ ':'Thêm chứng từ ')+v.so;
+    $('uSub').textContent=fmtDate(v.date)+' · '+(v.khach||'');
+    var locked=v.ym!==curMonth();
+    $('uPwRow').hidden=!locked;$('uPw').value=S.pw;
+    showMsg('uMsg','');
+    renderPreview();
+    $('uSave').disabled=false;$('uSave').textContent='Lưu lên Drive';
+    $('dlgUpload').showModal();
+  }
+  function closeUpload(){revokeAll();U=null;$('dlgUpload').close()}
+  function renderPreview(){
+    var box=$('uPreview');box.textContent='';
+    if(U.pdf){
+      var b=el('div','pdfbox');b.appendChild(el('span',null,'PDF: '+U.pdf.name+' ('+(U.pdf.size/1048576).toFixed(1)+' MB)'));
+      var x=el('button','btn','Bỏ');x.type='button';x.addEventListener('click',function(){U.pdf=null;renderPreview()});b.appendChild(x);box.appendChild(b);
+    }else if(U.pages.length){
+      var s=el('div','strip');
+      U.pages.forEach(function(p,i){
+        var d=el('div','pg'),im=document.createElement('img');im.src=p.url;im.alt='Trang '+(i+1);d.appendChild(im);
+        var x=el('button',null,'×');x.type='button';x.setAttribute('aria-label','Bỏ trang '+(i+1));
+        x.addEventListener('click',function(){URL.revokeObjectURL(p.url);U.pages.splice(i,1);renderPreview()});
+        d.appendChild(x);s.appendChild(d);
+      });
+      box.appendChild(s);
+    }
+    var has=U.pdf||U.pages.length;
+    $('uName').textContent=has?'Tên file sẽ lưu: '+fileNameOf(U.v.so,U.v.date,U.v.khach,'pdf'):'Chụp ảnh hoặc chọn file PDF của chứng từ này. Nhiều ảnh sẽ được ghép thành một file PDF.';
+    $('uCam').textContent=U.pages.length?'Chụp thêm trang':'Chụp ảnh';
+  }
+  async function shrink(file){
+    var url=URL.createObjectURL(file);
+    try{
+      var img=await new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=function(){rej(new Error('Không đọc được ảnh'))};i.src=url});
+      var s=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
+      var w=Math.max(1,Math.round(img.naturalWidth*s)),h=Math.max(1,Math.round(img.naturalHeight*s));
+      var c=document.createElement('canvas');c.width=w;c.height=h;
+      var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+      var blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',0.85)});
+      if(!blob) throw new Error('Không nén được ảnh');
+      return {bytes:new Uint8Array(await blob.arrayBuffer()),w:w,h:h,url:URL.createObjectURL(blob)};
+    }finally{URL.revokeObjectURL(url)}
+  }
+  async function addFiles(files){
+    if(!U||!files||!files.length) return;
+    showMsg('uMsg','');
+    for(var i=0;i<files.length;i++){
+      var f=files[i];
+      try{
+        if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+          revokeAll();U.pages=[];U.pdf=f;
+        }else if(/^image\//.test(f.type)){
+          U.pdf=null;U.pages.push(await shrink(f));
+        }else showMsg('uMsg','Chỉ nhận PDF hoặc ảnh.');
+      }catch(e){showMsg('uMsg',e.message||'Không đọc được file này.')}
+    }
+    renderPreview();
+  }
+  $('uCam').addEventListener('click',function(){$('inCam').click()});
+  $('uPick').addEventListener('click',function(){$('inPick').click()});
+  $('inCam').addEventListener('change',function(){var f=Array.from(this.files);this.value='';addFiles(f)});
+  $('inPick').addEventListener('change',function(){var f=Array.from(this.files);this.value='';addFiles(f)});
+  $('uCancel').addEventListener('click',closeUpload);
+  $('dlgUpload').addEventListener('cancel',function(){revokeAll();U=null});
+  $('uForm').addEventListener('submit',async function(ev){
+    ev.preventDefault();
+    if(!U||U.busy) return;
+    if(!U.pdf&&!U.pages.length){showMsg('uMsg','Chưa có ảnh hoặc file PDF.');return}
+    var blob=U.pdf||new Blob([buildPdf(U.pages)],{type:'application/pdf'});
+    if(blob.size>18*1024*1024){showMsg('uMsg','File lớn hơn 18 MB. Giảm số trang hoặc nén PDF rồi thử lại.');return}
+    U.busy=true;$('uSave').disabled=true;$('uSave').textContent='Đang lưu…';showMsg('uMsg','');
+    var v=U.v,pw=$('uPw').value;
+    try{
+      var j=await post({action:'upload',so:v.so,date:v.date,khach:v.khach,mime:'application/pdf',
+        data:await toBase64(blob),replace:U.replace,password:pw});
+      if(j.ok){
+        if(pw) S.pw=pw;
+        var name=j.file&&j.file.name;
+        closeUpload();toast('Đã lưu '+(name||'chứng từ'));
+        await loadDrive(v.ym,true);render();
+        return;
+      }
+      if(j.error==='need_password'||j.error==='wrong_password'||j.error==='locked_no_password'||j.error==='too_many_attempts'){
+        $('uPwRow').hidden=false;if(j.error==='wrong_password')S.pw='';
+      }
+      if(j.error==='exists'){await loadDrive(v.ym,true);render()}
+      showMsg('uMsg',errText(j));
+    }catch(e){
+      showMsg('uMsg','Không kết nối được Apps Script. Kiểm tra mạng và link ở Cài đặt.');
+    }
+    if(U){U.busy=false;$('uSave').disabled=false;$('uSave').textContent='Lưu lên Drive'}
+  });
+
+  /* ---------- xóa ---------- */
+  var D=null;
+  function openDelete(v,file){
+    D={v:v,file:file,busy:false};
+    $('dTitle').textContent='Xóa file của '+v.so+'?';
+    var locked=v.ym!==curMonth();
+    $('dPwRow').hidden=!locked;$('dPw').value=S.pw;showMsg('dMsg','');
+    $('dGo').disabled=false;$('dGo').textContent='Xóa file';
+    $('dlgDel').showModal();
+  }
+  $('dCancel').addEventListener('click',function(){D=null;$('dlgDel').close()});
+  $('dForm').addEventListener('submit',async function(ev){
+    ev.preventDefault();
+    if(!D||D.busy) return;
+    D.busy=true;$('dGo').disabled=true;$('dGo').textContent='Đang xóa…';showMsg('dMsg','');
+    var pw=$('dPw').value,v=D.v;
+    try{
+      var j=await post({action:'delete',id:D.file.id,password:pw});
+      if(j.ok){
+        if(pw) S.pw=pw;
+        D=null;$('dlgDel').close();toast('Đã chuyển file vào Thùng rác');
+        await loadDrive(v.ym,true);render();return;
+      }
+      if(j.error==='need_password'||j.error==='wrong_password'||j.error==='locked_no_password'||j.error==='too_many_attempts'){
+        $('dPwRow').hidden=false;if(j.error==='wrong_password')S.pw='';
+      }
+      showMsg('dMsg',errText(j));
+    }catch(e){showMsg('dMsg','Không kết nối được Apps Script.')}
+    if(D){D.busy=false;$('dGo').disabled=false;$('dGo').textContent='Xóa file'}
+  });
+
+  /* ---------- cài đặt ---------- */
+  $('settings').addEventListener('click',function(){
+    $('sCsv').value=S.cfg.csv;$('sApi').value=S.cfg.api;$('sLinkOut').hidden=true;showMsg('sMsg','');
+    $('dlgSet').showModal();
+  });
+  $('sCancel').addEventListener('click',function(){$('dlgSet').close()});
+  function readSettings(){
+    var csv=$('sCsv').value.trim(),api=$('sApi').value.trim();
+    if(!/^https:\/\//.test(csv)||!/^https:\/\//.test(api)){showMsg('sMsg','Cả hai link phải bắt đầu bằng https://');return null}
+    return {csv:csv,api:api};
+  }
+  $('sForm').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var c=readSettings();if(!c) return;
+    S.cfg=c;lsSet('ctbh_csv',c.csv);lsSet('ctbh_api',c.api);
+    $('dlgSet').close();reloadAll();
+  });
+  $('sLink').addEventListener('click',function(){
+    var c=readSettings();if(!c) return;
+    var link=location.origin+location.pathname+'#setup='+encodeURIComponent(btoa(JSON.stringify(c)));
+    var out=$('sLinkOut');out.value=link;out.hidden=false;out.select();
+    var done=function(){showMsg('sMsg','Đã sao chép. Gửi liên kết này cho thiết bị khác và mở nó một lần (đừng đăng công khai).',true)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(done,function(){showMsg('sMsg','Chọn và sao chép liên kết ở ô trên.',true)})}
+    else showMsg('sMsg','Chọn và sao chép liên kết ở ô trên.',true);
+  });
+
+  /* ---------- sự kiện chung ---------- */
+  $('reload').addEventListener('click',reloadAll);
+  $('month').addEventListener('change',async function(){
+    S.month=this.value;S.status='missing';render();
+    await loadDrive(S.month,false);render();
+  });
+  var qTimer=null;
+  $('q').addEventListener('input',function(){
+    var val=this.value;clearTimeout(qTimer);qTimer=setTimeout(function(){S.q=val;render()},150);
+  });
+
+  /* ---------- khởi động ---------- */
+  loadCfg();
+  render();
+  if(S.cfg.csv){reloadAll()}
+  else if(!S.cfg.api){render()}
+})();
+</script>
+</body>
+</html>
