@@ -6,7 +6,6 @@
 <title>Chứng từ bán hàng</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{
   --bg:#f2f5f3; --surface:#ffffff; --fg:#16201b; --muted:#5b6a62; --line:#d8dfda;
@@ -35,11 +34,11 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 h1{font-size:1.5rem;line-height:1.2;margin:0;font-weight:700}
 .sub{margin:4px 0 0;color:var(--muted);font-size:.9rem}
-.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:8px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--surface);
   border-radius:9px;padding:8px 14px;font-weight:600;min-height:40px;text-decoration:none;color:inherit}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
@@ -112,13 +111,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 details{font-size:.85rem;color:var(--muted)}
 details summary{cursor:pointer}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div>
       <h1>Chứng từ bán hàng</h1>
-      <p class="sub">Đồng bộ Báo cáo tự động &amp; đối chiếu chứng từ Google Drive.</p>
+      <p class="sub">Đối chiếu danh sách bán hàng với chứng từ đã lưu trên Google Drive.</p>
     </div>
     <div class="tools">
       <button class="btn primary" type="button" id="btnImport">Nạp Báo cáo (.xlsx)</button>
@@ -128,13 +128,54 @@ details summary{cursor:pointer}
     </div>
   </header>
 
-  <div class="notice" id="setupNotice" hidden>Chưa cài đặt. Bấm <strong>Cài đặt</strong> để nhập link sheet IN (CSV) và link Apps Script.</div>
+  <div class="notice" id="setupNotice" hidden>Chưa cài đặt. Bấm <strong>Cài đặt</strong> để nhập link danh sách bán hàng (CSV) và link Apps Script.</div>
   <div class="notice err" id="errBox" hidden></div>
-  <div class="notice ok" id="globalLockBanner" hidden></div>
 
-  <section class="panel" id="controls" hidden>
+<div class="notice ok" id="globalLockBanner" hidden></div>
+
+<dialog id="dlgImport">
+  <form class="dlg" id="iForm" method="dialog" novalidate>
+    <h2>Nạp dữ liệu Báo cáo bán hàng</h2>
+    <div class="meta">Chọn file Excel (<strong>.xlsx / .xls / .csv</strong>) xuất từ phần mềm kế toán. Hệ thống tự động tính toán sang sheet <strong>IN</strong> và <strong>giữ nguyên các ngày đã khóa sổ</strong>.</div>
+    <div class="btns">
+      <button class="btn primary" type="button" id="iPickFile">Chọn file Excel Báo cáo</button>
+      <button class="btn" type="button" id="iPullUrl">Lấy từ link Báo cáo CSV</button>
+    </div>
+    <div class="fname" id="iFileName">Chưa chọn file nào.</div>
+    <div class="notice" id="iLockInfo" hidden></div>
+    <p class="msg" id="iMsg" role="alert" hidden></p>
+    <div class="foot">
+      <button class="btn" type="button" id="iCancel">Hủy</button>
+      <button class="btn primary" type="submit" id="iGo" disabled>Cập nhật lên Google Sheets</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgLock">
+  <form class="dlg" id="lForm" method="dialog" novalidate>
+    <h2>Thiết lập khóa sổ dữ liệu</h2>
+    <div class="meta">Sau khi khóa, dữ liệu từ mốc này trở về trước sẽ không bị ghi đè khi nạp file mới và cần mật khẩu khi thêm/thay/xóa file chứng từ.</div>
+    <label class="f" for="lMode">Chế độ khóa
+      <select class="in" id="lMode">
+        <option value="month">Khóa đến hết tháng</option>
+        <option value="date">Khóa đến hết ngày cụ thể</option>
+        <option value="unlock">Mở khóa (về mặc định khóa tháng cũ)</option>
+      </select>
+    </label>
+    <label class="f" id="lMonthRow" for="lMonth">Chọn tháng khóa sổ<input class="in" type="month" id="lMonth"></label>
+    <label class="f" id="lDateRow" for="lDate" hidden>Khóa đến hết ngày<input class="in" type="date" id="lDate"></label>
+    <label class="f" for="lPw">Mật khẩu xác nhận<input class="in" id="lPw" type="password" autocomplete="off" placeholder="Nhập mật khẩu khóa sổ"></label>
+    <p class="msg" id="lMsg" role="alert" hidden></p>
+    <div class="foot">
+      <button class="btn" type="button" id="lCancel">Hủy</button>
+      <button class="btn primary" type="submit" id="lGo">Lưu thiết lập khóa sổ</button>
+    </div>
+  </form>
+</dialog>
+
+<section class="panel" id="controls" hidden>
     <div class="row">
-      <label class="f" for="quick">Chọn nhanh thời gian<select class="in" id="quick"></select></label>
+      <label class="f" for="quick">Chọn nhanh<select class="in" id="quick"></select></label>
       <label class="f" for="dFrom">Từ ngày<input class="in" type="date" id="dFrom"></label>
       <label class="f" for="dTo">Đến ngày<input class="in" type="date" id="dTo"></label>
     </div>
@@ -149,47 +190,6 @@ details summary{cursor:pointer}
   <details id="unmatched" hidden><summary id="unmatchedSum"></summary><ul id="unmatchedList"></ul></details>
   <div class="list" id="list"></div>
 </div>
-
-<!-- Dialog Nạp Báo Cáo Excel -->
-<dialog id="dlgImport">
-  <form class="dlg" id="iForm" method="dialog" novalidate>
-    <h2>Nạp dữ liệu Báo cáo bán hàng</h2>
-    <div class="meta">Chọn file Excel (<strong>.xlsx / .xls</strong>) xuất từ phần mềm kế toán. Hệ thống sẽ tự động tính toán sang sheet <strong>IN</strong> và <strong>giữ nguyên các tháng đã khóa sổ</strong>.</div>
-    <div class="btns">
-      <button class="btn primary" type="button" id="iPickFile">Chọn file Excel Báo cáo</button>
-    </div>
-    <div class="fname" id="iFileName">Chưa chọn file nào.</div>
-    <div class="notice" id="iLockInfo" hidden></div>
-    <p class="msg" id="iMsg" role="alert" hidden></p>
-    <div class="foot">
-      <button class="btn" type="button" id="iCancel">Hủy</button>
-      <button class="btn primary" type="submit" id="iGo" disabled>Cập nhật lên Google Sheets</button>
-    </div>
-  </form>
-</dialog>
-
-<!-- Dialog Khóa Sổ -->
-<dialog id="dlgLock">
-  <form class="dlg" id="lForm" method="dialog" novalidate>
-    <h2>Thiết lập khóa sổ dữ liệu</h2>
-    <div class="meta">Sau khi khóa, toàn bộ dữ liệu từ mốc này trở về trước sẽ không bị ghi đè khi nạp file mới và không thể sửa/xóa chứng từ nếu không có mật khẩu.</div>
-    <label class="f" for="lMode">Chế độ khóa
-      <select class="in" id="lMode">
-        <option value="month">Khóa đến hết tháng</option>
-        <option value="date">Khóa đến hết ngày cụ thể</option>
-        <option value="unlock">Mở khóa toàn bộ (tùy chỉnh)</option>
-      </select>
-    </label>
-    <label class="f" id="lMonthRow" for="lMonth">Chọn tháng khóa sổ<input class="in" type="month" id="lMonth"></label>
-    <label class="f" id="lDateRow" for="lDate" hidden>Khóa đến hết ngày<input class="in" type="date" id="lDate"></label>
-    <label class="f" for="lPw">Mật khẩu xác nhận<input class="in" id="lPw" type="password" autocomplete="off" placeholder="Nhập mật khẩu khóa sổ"></label>
-    <p class="msg" id="lMsg" role="alert" hidden></p>
-    <div class="foot">
-      <button class="btn" type="button" id="lCancel">Hủy</button>
-      <button class="btn primary" type="submit" id="lGo">Lưu thiết lập khóa sổ</button>
-    </div>
-  </form>
-</dialog>
 
 <!-- Chi tiết chứng từ -->
 <dialog id="dlgDetail" class="wide">
@@ -213,7 +213,7 @@ details summary{cursor:pointer}
     </div>
     <div id="uPreview"></div>
     <div class="fname" id="uName"></div>
-    <label class="f" id="uPwRow" for="uPw" hidden>Mật khẩu kỳ đã khóa<input class="in" id="uPw" type="password" autocomplete="off"></label>
+    <label class="f" id="uPwRow" for="uPw" hidden>Mật khẩu tháng đã khóa<input class="in" id="uPw" type="password" autocomplete="off"></label>
     <p class="msg" id="uMsg" role="alert" hidden></p>
     <div class="foot">
       <button class="btn" type="button" id="uCancel">Hủy</button>
@@ -227,7 +227,7 @@ details summary{cursor:pointer}
   <form class="dlg" id="dForm" method="dialog" novalidate>
     <h2 id="dTitle"></h2>
     <div class="meta">File được chuyển vào Thùng rác của Drive và khôi phục được trong 30 ngày.</div>
-    <label class="f" id="dPwRow" for="dPw" hidden>Mật khẩu kỳ đã khóa<input class="in" id="dPw" type="password" autocomplete="off"></label>
+    <label class="f" id="dPwRow" for="dPw" hidden>Mật khẩu tháng đã khóa<input class="in" id="dPw" type="password" autocomplete="off"></label>
     <p class="msg" id="dMsg" role="alert" hidden></p>
     <div class="foot">
       <button class="btn" type="button" id="dCancel">Hủy</button>
@@ -241,6 +241,7 @@ details summary{cursor:pointer}
   <form class="dlg" id="sForm" method="dialog" novalidate>
     <h2>Cài đặt</h2>
     <label class="f" for="sCsv">Link CSV của sheet IN (Xuất bản lên web, định dạng CSV)<input class="in" id="sCsv" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&output=csv" autocomplete="off"></label>
+    <label class="f" for="sBcCsv">Link CSV của sheet Báo cáo (tùy chọn, dùng để đồng bộ nhanh)<input class="in" id="sBcCsv" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=1572968068&single=true&output=csv" autocomplete="off"></label>
     <label class="f" for="sApi">Link Apps Script (kết thúc bằng /exec)<input class="in" id="sApi" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
     <div class="meta">Hai link này chỉ lưu trên thiết bị này, không nằm trong mã nguồn trang web.</div>
     <div class="btns"><button class="btn" type="button" id="sLink">Tạo liên kết cài đặt cho thiết bị khác</button></div>
@@ -259,7 +260,7 @@ details summary{cursor:pointer}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
-/* CORE-START */
+/* CORE-START: các hàm thuần, không đụng tới giao diện (có thể chạy thử riêng) */
 function p2(n){return String(n).padStart(2,'0')}
 function parseCSV(text){
   if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
@@ -289,7 +290,7 @@ function parseVN(s){
   return neg?-n:n;
 }
 function norm(s){
-  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ').trim();
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ').trim();
 }
 function toISODate(s){
   s=String(s||'').trim();
@@ -297,8 +298,8 @@ function toISODate(s){
   if(m) return m[1]+'-'+p2(m[2])+'-'+p2(m[3]);
   m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
   if(m){
-    var d=+m[1],mo=+m[2];
-    if(mo>12&&d<=12){var t=d;d=mo;mo=t}
+    var mo=+m[1],d=+m[2];
+    if(mo>12&&d<=12){var t=mo;mo=d;d=t}
     if(mo<1||mo>12||d<1||d>31) return null;
     return m[3]+'-'+p2(mo)+'-'+p2(d);
   }
@@ -311,12 +312,15 @@ function typeOf(so){
   if(u.indexOf('BGG')===0) return 'BGG';
   return 'KHAC';
 }
+/* Quy tắc đặt tên: phải giống hệt Code.gs */
 function keyOf(so){return String(so||'').replace(/[\\\/:*?"<>|]+/g,'-').trim()}
 function cleanName(s){return String(s||'').replace(/[\\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)}
 function fileNameOf(so,iso,khach,ext){
   var p=iso.split('-');
   return keyOf(so)+'_'+p[2]+'-'+p[1]+'-'+p[0]+'_'+cleanName(khach)+'.'+ext;
 }
+/* Đọc CSV của sheet IN. Tự tìm dòng tiêu đề (bỏ qua các dòng tên báo cáo ở đầu),
+   gộp các dòng hàng cùng số chứng từ thành một chứng từ, giữ lại từng dòng hàng. */
 function buildVouchers(text){
   var rows=parseCSV(text);
   var hi=-1;
@@ -372,6 +376,7 @@ function buildVouchers(text){
   ok.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(a.so<b.so?1:-1)});
   return {vouchers:ok,skipped:all.length-ok.length};
 }
+/* Tìm kiếm: mọi từ khóa đều phải xuất hiện (không phân biệt dấu, hoa thường) */
 function tokensOf(q){return norm(q).split(' ').filter(Boolean)}
 function matchesVoucher(v,tokens){
   for(var i=0;i<tokens.length;i++) if(v.hay.indexOf(tokens[i])<0) return false;
@@ -384,6 +389,7 @@ function matchedItems(v,tokens){
     return tokens.some(function(t){return h.indexOf(t)>=0});
   });
 }
+/* Ghép các ảnh JPEG thành một file PDF, mỗi ảnh một trang */
 function buildPdf(pages){
   var enc=new TextEncoder(),chunks=[],offset=0,offs=[];
   function push(x){var b=typeof x==='string'?enc.encode(x):x;chunks.push(b);offset+=b.length}
@@ -420,43 +426,34 @@ function buildPdf(pages){
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
   var TYPES=[['BH','Bán hàng'],['BTL','Trả lại'],['BGG','Giảm giá'],['KHAC','Khác'],['ALL','Tất cả']];
 
-  var S={cfg:{csv:'',api:''},vouchers:[],skipped:0,from:'',to:'',quick:'',type:'BH',status:'missing',q:'',
+  var DEFAULT_IN_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vSXURn5MwStQIa813zRMtphwMfTQejPLVHwxEn-AuYkVSwbIXLdAPMviQSAZBPgvZl-Z2lxHqhxVyY4/pub?gid=254214573&single=true&output=csv';
+  var DEFAULT_BC_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vSXURn5MwStQIa813zRMtphwMfTQejPLVHwxEn-AuYkVSwbIXLdAPMviQSAZBPgvZl-Z2lxHqhxVyY4/pub?gid=1572968068&single=true&output=csv';
+  var S={cfg:{csv:'',bcCsv:'',api:''},vouchers:[],skipped:0,from:'',to:'',quick:'',type:'BH',status:'missing',q:'',
          drive:{},serverMonth:'',lockUntil:'',pw:'',csvErr:'',driveErr:'',loaded:false,pending:0};
 
   function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
   function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   var toastTimer=null;
-  function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},3600)}
+  function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},3200)}
   function clientMonth(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)}
   function curMonth(){return S.serverMonth||clientMonth()}
   function fmtMonth(ym){var p=ym.split('-');return 'Tháng '+Number(p[1])+'/'+p[0]}
   function fmtDate(iso){if(!iso)return '';var p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+  function isDateLocked(iso){if(!iso)return false;if(S.lockUntil)return iso<=S.lockUntil;return iso.slice(0,7)<curMonth()}
   var NF=new Intl.NumberFormat('vi-VN'),NF2=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
   function fmtVND(n){var r=Math.round(n);return (r<0?'-':'')+NF.format(Math.abs(r))+' đ'}
   function fmtNum(n){return NF2.format(n)}
   function safeDriveUrl(u){return /^https:\/\/drive\.google\.com\//.test(u)?u:''}
   function lastDay(ym){var p=ym.split('-');return ym+'-'+p2(new Date(+p[0],+p[1],0).getDate())}
 
-  /* Kiểm tra ngày/tháng có đang bị khóa sổ hay không */
-  function isDateLocked(iso){
-    if(!iso) return false;
-    if(S.lockUntil) return iso<=S.lockUntil;
-    return iso.slice(0,7)<curMonth();
-  }
-  function isYmLocked(ym){
-    if(!ym) return false;
-    if(S.lockUntil) return (ym+'-01')<=S.lockUntil;
-    return ym<curMonth();
-  }
-
   /* ---------- cài đặt ---------- */
   function loadCfg(){
-    S.cfg.csv=lsGet('ctbh_csv');S.cfg.api=lsGet('ctbh_api');
+    S.cfg.csv=lsGet('ctbh_csv')||DEFAULT_IN_CSV;S.cfg.bcCsv=lsGet('ctbh_bc_csv')||DEFAULT_BC_CSV;S.cfg.api=lsGet('ctbh_api');
     var h=location.hash;
     if(h.indexOf('#setup=')===0){
       try{
         var c=JSON.parse(atob(decodeURIComponent(h.slice(7))));
-        if(/^https:\/\//.test(c.csv||'')&&/^https:\/\//.test(c.api||'')){
+        if(/^https:\/\//.test(c.csv||'')&&/^https:\/\//.test(c.api||'')){if(c.bcCsv){S.cfg.bcCsv=c.bcCsv;lsSet('ctbh_bc_csv',c.bcCsv)}
           S.cfg.csv=c.csv;S.cfg.api=c.api;lsSet('ctbh_csv',c.csv);lsSet('ctbh_api',c.api);
           setTimeout(function(){toast('Đã cài đặt xong cho thiết bị này')},300);
         }
@@ -495,38 +492,24 @@ function buildPdf(pages){
       if(!months.length) throw new Error('Không có chứng từ nào có ngày đọc được.');
       if(!S.from) setMonth(months[0]);
     }catch(e){
-      S.csvErr='Không đọc được sheet IN: '+(e&&e.message?e.message:e)+'. Kiểm tra link CSV ở Cài đặt.';
+      S.csvErr='Không đọc được danh sách bán hàng: '+(e&&e.message?e.message:e)+'. Kiểm tra link CSV ở Cài đặt.';
       S.loaded=false;
     }
-  }
-  async function loadPing(){
-    if(!S.cfg.api) return;
-    try{
-      var sep=S.cfg.api.indexOf('?')<0?'?':'&';
-      var r=await fetch(S.cfg.api+sep+'action=ping&t='+Date.now());
-      var j=await r.json();
-      if(j.ok){
-        S.serverMonth=j.currentMonth||S.serverMonth;
-        S.lockUntil=j.lockUntil||'';
-      }
-    }catch(e){}
   }
   async function loadDrive(ym,force){
     if(!S.cfg.api||!ym) return;
     if(S.drive[ym]&&!force) return;
     S.driveErr='';S.pending++;render();
     try{
-      var sep=S.cfg.api.indexOf('?')<0?'?':'&';
-      var r=await fetch(S.cfg.api+sep+'action=list&months='+ym+'&t='+Date.now());
+      var r=await fetch(S.cfg.api+(S.cfg.api.indexOf('?')<0?'?':'&')+'action=list&months='+ym+'&t='+Date.now());
       var j=await r.json();
       if(!j.ok) throw new Error(j.message||j.error||'Lỗi không rõ');
       S.serverMonth=j.currentMonth||S.serverMonth;
-      if(j.lockUntil!==undefined) S.lockUntil=j.lockUntil||'';
       var m=j.months[ym]||{files:[],unmatched:[],locked:false};
       var by={};m.files.forEach(function(f){(by[f.key]=by[f.key]||[]).push(f)});
       S.drive[ym]={by:by,unmatched:m.unmatched||[]};
     }catch(e){
-      S.driveErr='Không kết nối được Google Drive (Apps Script): '+(e&&e.message?e.message:e)+'.';
+      S.driveErr='Không kết nối được Google Drive (Apps Script): '+(e&&e.message?e.message:e)+'. Kiểm tra link ở Cài đặt và quyền truy cập "Bất kỳ ai".';
     }
     S.pending--;
   }
@@ -534,6 +517,15 @@ function buildPdf(pages){
     if(!S.cfg.api||!S.from) return;
     await Promise.all(rangeMonths().map(function(ym){return loadDrive(ym,force)}));
     render();
+  }
+  async function loadPing(){
+    if(!S.cfg.api) return;
+    try{
+      var sep=S.cfg.api.indexOf('?')<0?'?':'&';
+      var r=await fetch(S.cfg.api+sep+'action=ping&t='+Date.now());
+      var j=await r.json();
+      if(j.ok){S.serverMonth=j.currentMonth||S.serverMonth;S.lockUntil=j.lockUntil||''}
+    }catch(e){}
   }
   async function reloadAll(){
     S.drive={};
@@ -561,7 +553,7 @@ function buildPdf(pages){
     var sig=months.join('|');
     if(sel.getAttribute('data-sig')!==sig){
       sel.textContent='';
-      var c=el('option',null,'Tùy chọn khoảng ngày');c.value='custom';sel.appendChild(c);
+      var c=el('option',null,'Tùy chọn');c.value='custom';sel.appendChild(c);
       months.forEach(function(ym){var o=el('option',null,fmtMonth(ym));o.value=ym;sel.appendChild(o)});
       var a=el('option',null,'Tất cả thời gian');a.value='all';sel.appendChild(a);
       sel.setAttribute('data-sig',sig);
@@ -574,20 +566,18 @@ function buildPdf(pages){
     $('setupNotice').hidden=!!(S.cfg.csv&&S.cfg.api);
     var errs=[S.csvErr,S.driveErr].filter(Boolean);
     $('errBox').hidden=!errs.length;$('errBox').textContent=errs.join(' ');
-
     var gl=$('globalLockBanner');
     if(S.cfg.api){
       gl.hidden=false;
       gl.textContent=S.lockUntil
         ? 'Trạng thái khóa sổ: Đã khóa dữ liệu đến hết ngày '+fmtDate(S.lockUntil)+'. Dữ liệu từ mốc này trở về trước được bảo vệ.'
         : 'Trạng thái khóa sổ: Tự động khóa các tháng trước '+fmtMonth(curMonth())+'. Bấm "Khóa sổ" để chọn mốc thời gian.';
-    } else gl.hidden=true;
-
+    }else gl.hidden=true;
     $('controls').hidden=!S.loaded;
     if(!S.loaded){$('list').textContent='';$('summary').textContent='';$('bar').hidden=true;$('lockNotice').hidden=true;$('unmatched').hidden=true;return}
     renderQuick();
 
-    var rm=rangeMonths();
+    var cm=curMonth(),rm=rangeMonths();
     var mv=S.vouchers.filter(inRange);
     var ofType=mv.filter(function(v){return S.type==='ALL'||v.type===S.type});
     var counts={};
@@ -611,14 +601,12 @@ function buildPdf(pages){
       return true;
     });
 
-    var hasLockedInRange=mv.some(function(v){return isDateLocked(v.date)});
-    $('lockNotice').hidden=!hasLockedInRange;
-    if(hasLockedInRange){
-      $('lockNotice').textContent='Khoảng thời gian đang xem có chứng từ thuộc kỳ đã khóa sổ. Thêm, thay hoặc xóa file chứng từ của các ngày đã khóa cần nhập mật khẩu.';
-    }
+    var locked=rm.filter(function(ym){return ym!==cm});
+    $('lockNotice').hidden=!locked.length;
+    if(locked.length) $('lockNotice').textContent='Khoảng ngày này có tháng đã khóa ('+locked.map(function(ym){return Number(ym.split('-')[1])+'/'+ym.split('-')[0]}).join(', ')+'). Thêm, thay hoặc xóa chứng từ của các tháng đó cần nhập mật khẩu.';
 
-    var sum=(searching?rows.length+' chứng từ khớp "'+S.q.trim()+'" trong khoảng '+fmtDate(S.from)+' – '+fmtDate(S.to):ofType.length+' chứng từ'+(known?' · đã có '+nHas+' · chưa có '+nMiss:''))+(S.pending>0?' · đang kiểm tra Drive…':'');
-    if(S.skipped) sum+=' · bỏ qua '+S.skipped+' chứng từ lỗi ngày';
+    var sum=(searching?rows.length+' chứng từ khớp "'+S.q.trim()+'" (hiện cả đã có và chưa có)':ofType.length+' chứng từ'+(known?' · đã có '+nHas+' · chưa có '+nMiss:''))+(S.pending>0?' · đang kiểm tra Drive…':'');
+    if(S.skipped) sum+=' · bỏ qua '+S.skipped+' chứng từ vì không đọc được ngày';
     $('summary').textContent=sum;
     $('bar').hidden=!(known&&ofType.length&&!searching);
     if(known&&ofType.length) $('barFill').style.width=Math.round(100*nHas/ofType.length)+'%';
@@ -752,19 +740,19 @@ function buildPdf(pages){
     });
   }
 
-  /* ---------- NẠP BÁO CÁO EXCEL (.XLSX) ---------- */
-  var parsedExcelRows=null;
+  /* ---------- NẠP BÁO CÁO & KHÓA SỔ ---------- */
+  var parsedReportRows=null;
   $('btnImport').addEventListener('click',function(){
     if(!S.cfg.api){toast('Chưa cài link Apps Script');return}
-    parsedExcelRows=null;
+    parsedReportRows=null;
     $('iFileName').textContent='Chưa chọn file nào.';
     $('iGo').disabled=true;$('iGo').textContent='Cập nhật lên Google Sheets';
     showMsg('iMsg','');
     var info=$('iLockInfo');
     if(S.lockUntil){
       info.hidden=false;
-      info.textContent='Lưu ý khóa sổ: Các dòng có ngày từ '+fmtDate(S.lockUntil)+' trở về trước trong file sẽ tự động bị bỏ qua để không đè dữ liệu cũ.';
-    } else info.hidden=true;
+      info.textContent='Lưu ý khóa sổ: Các dòng có ngày từ '+fmtDate(S.lockUntil)+' trở về trước sẽ tự động bị bỏ qua để không đè dữ liệu cũ.';
+    }else info.hidden=true;
     $('dlgImport').showModal();
   });
   $('iPickFile').addEventListener('click',function(){$('inExcel').click()});
@@ -782,32 +770,44 @@ function buildPdf(pages){
         var ws=wb.Sheets[sheetName];
         var rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
         if(!rows||rows.length<4) throw new Error('Sheet "'+sheetName+'" không có dữ liệu.');
-        parsedExcelRows=rows;
+        parsedReportRows=rows;
         $('iFileName').textContent='Đã đọc: '+f.name+' (Sheet "'+sheetName+'", '+rows.length+' dòng).';
         $('iGo').disabled=false;
       }catch(err){
-        parsedExcelRows=null;
-        $('iGo').disabled=true;
-        $('iFileName').textContent='Lỗi đọc file.';
+        parsedReportRows=null;$('iGo').disabled=true;
         showMsg('iMsg','Không đọc được file Excel: '+(err.message||err));
       }
     };
     reader.readAsArrayBuffer(f);
   });
+  $('iPullUrl').addEventListener('click',async function(){
+    var bcUrl=S.cfg.bcCsv||DEFAULT_BC_CSV;
+    showMsg('iMsg','');$('iFileName').textContent='Đang tải từ link Báo cáo CSV…';$('iGo').disabled=true;
+    try{
+      var sep=bcUrl.indexOf('?')<0?'?':'&';
+      var r=await fetch(bcUrl+sep+'t='+Date.now(),{cache:'no-store'});
+      if(!r.ok) throw new Error('Mã lỗi '+r.status);
+      var rows=parseCSV(await r.text());
+      if(!rows||rows.length<4) throw new Error('Link Báo cáo không có dữ liệu.');
+      parsedReportRows=rows;
+      $('iFileName').textContent='Đã tải từ link Báo cáo CSV ('+rows.length+' dòng).';
+      $('iGo').disabled=false;
+    }catch(err){
+      parsedReportRows=null;$('iGo').disabled=true;
+      showMsg('iMsg','Không tải được link Báo cáo: '+(err.message||err));
+    }
+  });
   $('iForm').addEventListener('submit',async function(ev){
     ev.preventDefault();
-    if(!parsedExcelRows) return;
+    if(!parsedReportRows) return;
     $('iGo').disabled=true;$('iGo').textContent='Đang đồng bộ sang IN…';showMsg('iMsg','');
     try{
-      var j=await post({action:'importReport',rows:parsedExcelRows});
+      var j=await post({action:'importReport',rows:parsedReportRows});
       if(j.ok){
         $('dlgImport').close();
         var msg='Đã cập nhật '+j.insertedOpenRows+' dòng mới sang sheet IN';
-        if(j.ignoredLockedInUpload>0) msg+=' (đã tự động chặn '+j.ignoredLockedInUpload+' dòng thuộc kỳ khóa sổ)';
-        toast(msg);
-        S.from='';S.to='';S.quick='';
-        await reloadAll();
-        return;
+        if(j.ignoredLockedInUpload>0) msg+=' (bỏ qua '+j.ignoredLockedInUpload+' dòng thuộc kỳ khóa sổ)';
+        toast(msg);S.from='';S.to='';S.quick='';await reloadAll();return;
       }
       showMsg('iMsg',errText(j));
     }catch(err){
@@ -816,7 +816,6 @@ function buildPdf(pages){
     $('iGo').disabled=false;$('iGo').textContent='Cập nhật lên Google Sheets';
   });
 
-  /* ---------- KHÓA SỔ ---------- */
   function syncLockInputs(){
     var m=$('lMode').value;
     $('lMonthRow').hidden=(m!=='month');
@@ -825,19 +824,13 @@ function buildPdf(pages){
   $('lMode').addEventListener('change',syncLockInputs);
   $('btnLock').addEventListener('click',function(){
     if(!S.cfg.api){toast('Chưa cài link Apps Script');return}
-    showMsg('lMsg','');
-    $('lPw').value=S.pw;
+    showMsg('lMsg','');$('lPw').value=S.pw;
     if(S.lockUntil){
-      $('lMode').value='date';
-      $('lDate').value=S.lockUntil;
-      $('lMonth').value=S.lockUntil.slice(0,7);
+      $('lMode').value='date';$('lDate').value=S.lockUntil;$('lMonth').value=S.lockUntil.slice(0,7);
     }else{
-      $('lMode').value='month';
-      $('lMonth').value=curMonth();
-      $('lDate').value=lastDay(curMonth());
+      $('lMode').value='month';$('lMonth').value=curMonth();$('lDate').value=lastDay(curMonth());
     }
-    syncLockInputs();
-    $('lGo').disabled=false;$('lGo').textContent='Lưu thiết lập khóa sổ';
+    syncLockInputs();$('lGo').disabled=false;$('lGo').textContent='Lưu thiết lập khóa sổ';
     $('dlgLock').showModal();
   });
   $('lCancel').addEventListener('click',function(){$('dlgLock').close()});
@@ -857,20 +850,14 @@ function buildPdf(pages){
     try{
       var j=await post({action:'setLock',lockUntil:lockUntil,password:pw});
       if(j.ok){
-        if(pw) S.pw=pw;
-        S.lockUntil=j.lockUntil||'';
+        if(pw) S.pw=pw;S.lockUntil=j.lockUntil||'';
         $('dlgLock').close();
         toast(S.lockUntil?'Đã khóa sổ đến hết ngày '+fmtDate(S.lockUntil):'Đã chuyển về chế độ khóa tự động theo tháng');
-        S.drive={};
-        render();
-        await loadDriveRange(true);
-        return;
+        S.drive={};render();await loadDriveRange(true);return;
       }
       if(j.error==='wrong_password') S.pw='';
       showMsg('lMsg',errText(j));
-    }catch(err){
-      showMsg('lMsg','Không kết nối được Apps Script.');
-    }
+    }catch(err){showMsg('lMsg','Không kết nối được Apps Script.')}
     $('lGo').disabled=false;$('lGo').textContent='Lưu thiết lập khóa sổ';
   });
 
@@ -977,7 +964,7 @@ function buildPdf(pages){
   function openDelete(v,file){
     D={v:v,file:file,busy:false};
     $('dTitle').textContent='Xóa file của '+v.so+'?';
-    var locked=isDateLocked(v.date);
+    var locked=v.ym!==curMonth();
     $('dPwRow').hidden=!locked;$('dPw').value=S.pw;showMsg('dMsg','');
     $('dGo').disabled=false;$('dGo').textContent='Xóa file';
     $('dlgDel').showModal();
@@ -1005,19 +992,19 @@ function buildPdf(pages){
 
   /* ---------- cài đặt ---------- */
   $('settings').addEventListener('click',function(){
-    $('sCsv').value=S.cfg.csv;$('sApi').value=S.cfg.api;$('sLinkOut').hidden=true;showMsg('sMsg','');
+    $('sCsv').value=S.cfg.csv;$('sBcCsv').value=S.cfg.bcCsv||DEFAULT_BC_CSV;$('sApi').value=S.cfg.api;$('sLinkOut').hidden=true;showMsg('sMsg','');
     $('dlgSet').showModal();
   });
   $('sCancel').addEventListener('click',function(){$('dlgSet').close()});
   function readSettings(){
-    var csv=$('sCsv').value.trim(),api=$('sApi').value.trim();
-    if(!/^https:\/\//.test(csv)||!/^https:\/\//.test(api)){showMsg('sMsg','Cả hai link phải bắt đầu bằng https://');return null}
-    return {csv:csv,api:api};
+    var csv=$('sCsv').value.trim(),bcCsv=$('sBcCsv').value.trim(),api=$('sApi').value.trim();
+    if(!/^https:\/\//.test(csv)||!/^https:\/\//.test(api)){showMsg('sMsg','Link CSV sheet IN và link Apps Script phải bắt đầu bằng https://');return null}
+    return {csv:csv,bcCsv:bcCsv,api:api};
   }
   $('sForm').addEventListener('submit',function(ev){
     ev.preventDefault();
     var c=readSettings();if(!c) return;
-    S.cfg=c;lsSet('ctbh_csv',c.csv);lsSet('ctbh_api',c.api);
+    S.cfg=c;lsSet('ctbh_csv',c.csv);lsSet('ctbh_bc_csv',c.bcCsv||'');lsSet('ctbh_api',c.api);
     S.from='';S.to='';S.quick='';
     $('dlgSet').close();reloadAll();
   });
