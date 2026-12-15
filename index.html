@@ -485,6 +485,9 @@ function buildPdf(pages){
   var S={cfg:{csv:'',api:''},vouchers:[],skipped:0,from:'',to:'',quick:'',type:'BH',status:'missing',q:'',
          drive:{},serverMonth:'',lockDate:'',pw:'',csvErr:'',driveErr:'',loaded:false,pending:0};
 
+  /* Link mặc định: mọi thiết bị mở trang đều tự dùng, không cần cài lại. Cài đặt tay trên thiết bị vẫn được ưu tiên. */
+  var DEFAULT_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vSXURn5MwStQIa813zRMtphwMfTQejPLVHwxEn-AuYkVSwbIXLdAPMviQSAZBPgvZl-Z2lxHqhxVyY4/pub?gid=254214573&single=true&output=csv';
+  var DEFAULT_API='https://script.google.com/macros/s/AKfycbzKA17a4-1t38HkVDFbHD1g6n3T8eopERDT1Gt1eHGVmqR9U029wC6qXCLcA08dqTg/exec';
   function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
   function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   var toastTimer=null;
@@ -501,7 +504,7 @@ function buildPdf(pages){
 
   /* ---------- cài đặt ---------- */
   function loadCfg(){
-    S.cfg.csv=lsGet('ctbh_csv');S.cfg.api=lsGet('ctbh_api');
+    S.cfg.csv=lsGet('ctbh_csv')||DEFAULT_CSV;S.cfg.api=lsGet('ctbh_api')||DEFAULT_API;
     var h=location.hash;
     if(h.indexOf('#setup=')===0){
       try{
