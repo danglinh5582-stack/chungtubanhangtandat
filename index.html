@@ -29,8 +29,10 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5;
-  padding:20px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
 .wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.pin{position:sticky;top:0;z-index:30;background:var(--bg);padding:14px 0 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+.srch{display:grid;grid-template-columns:minmax(130px,180px) minmax(0,1fr);gap:8px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 h1{font-size:1.5rem;line-height:1.2;margin:0;font-weight:700}
 .sub{margin:4px 0 0;color:var(--muted);font-size:.9rem}
@@ -72,6 +74,14 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:6
 .badge.flag{background:var(--danger-soft);color:var(--danger)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 @media (max-width:560px){.card{grid-template-columns:1fr}.acts{justify-content:flex-start}}
+@media (max-width:600px){
+  .top>div:first-child{display:none}
+  .tools{width:100%}.tools .btn{flex:1;min-height:36px;padding:6px 10px}
+  #btnXls,#settings{display:none!important}
+  .pin{padding:8px 0 8px;gap:8px}
+  .srch{grid-template-columns:134px minmax(0,1fr)}
+  .srch .in{min-height:40px;font-size:.9rem;padding:8px}
+}
 .empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--muted)}
 dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(560px,calc(100% - 24px));background:var(--surface);color:var(--fg);max-height:calc(100% - 24px)}
 dialog.wide{width:min(720px,calc(100% - 24px))}
@@ -111,6 +121,7 @@ details summary{cursor:pointer}
 </head>
 <body>
 <div class="wrap">
+  <div class="pin" id="pin">
   <header class="top">
     <div>
       <h1>Chứng từ bán hàng</h1>
@@ -123,6 +134,19 @@ details summary{cursor:pointer}
       <button class="btn" type="button" id="settings">Cài đặt</button>
     </div>
   </header>
+  <div class="srch" id="searchRow" hidden>
+    <select class="in" id="qf" aria-label="Tìm theo">
+      <option value="all">Tất cả</option>
+      <option value="so">Số chứng từ</option>
+      <option value="khach">Tên khách hàng</option>
+      <option value="makh">Mã khách hàng</option>
+      <option value="nv">Tên nhân viên</option>
+      <option value="ma">Mã hàng</option>
+      <option value="ten">Tên hàng</option>
+    </select>
+    <input class="in" id="q" type="search" placeholder="Số chứng từ, khách hàng, mã hàng, tên hàng, nhân viên" autocomplete="off" aria-label="Tìm kiếm trong khoảng ngày đã chọn">
+  </div>
+  </div>
 
   <div class="notice" id="setupNotice" hidden>Chưa cài đặt. Bấm <strong>Cài đặt</strong> để nhập link danh sách bán hàng (CSV) và link Apps Script.</div>
   <div class="notice err" id="errBox" hidden></div>
@@ -133,7 +157,6 @@ details summary{cursor:pointer}
       <label class="f" for="dFrom">Từ ngày<input class="in" type="date" id="dFrom"></label>
       <label class="f" for="dTo">Đến ngày<input class="in" type="date" id="dTo"></label>
     </div>
-    <label class="f" for="q">Tìm kiếm trong khoảng ngày đã chọn<input class="in" id="q" type="search" placeholder="Số chứng từ, khách hàng, mã hàng, tên hàng, nhân viên" autocomplete="off"></label>
     <div class="chips" id="typeChips" role="group" aria-label="Loại chứng từ"></div>
     <div class="chips" id="statusChips" role="group" aria-label="Tình trạng"></div>
   </section>
@@ -194,11 +217,11 @@ details summary{cursor:pointer}
 <dialog id="dlgXls">
   <form class="dlg" id="xlForm" method="dialog" novalidate>
     <h2>Tải Excel vào sheet Báo cáo</h2>
-    <div class="meta">Chọn file Excel danh sách chứng từ bán hàng. Các dòng cùng ngày với dòng trong file sẽ được thay bằng dòng mới. Dòng thuộc thời gian đã khóa sổ luôn được giữ nguyên.</div>
+    <div class="meta">Chọn file Excel danh sách chứng từ bán hàng. Các dòng cùng ngày với dòng trong file sẽ được thay bằng dòng mới. Chỉ cần nhập mật khẩu khi file có dòng thuộc thời gian đã khóa sổ.</div>
     <div class="btns"><button class="btn" type="button" id="xlPick">Chọn file Excel</button></div>
     <div class="fname" id="xlFile"></div>
     <div class="sumbox" id="xlPlan" hidden><dl class="kv" id="xlKv"></dl><p id="xlNote"></p></div>
-    <label class="f" for="xlPw">Mật khẩu<input class="in" id="xlPw" type="password" autocomplete="off"></label>
+    <label class="f" id="xlPwRow" for="xlPw" hidden>Mật khẩu (file có dòng thuộc thời gian đã khóa sổ)<input class="in" id="xlPw" type="password" autocomplete="off"></label>
     <p class="msg" id="xlMsg" role="alert" hidden></p>
     <div class="foot">
       <button class="btn" type="button" id="xlCancel">Đóng</button>
@@ -333,7 +356,8 @@ function buildVouchers(text){
     so:col(function(h){return h==='so chung tu'}),
     date:col(function(h){return h==='ngay hach toan'}),
     kh:col(function(h){return h==='ten khach hang'}),
-    nv:col(function(h){return h.replace(/ /g,'')==='nvbh'||h==='ten nhan vien ban hang'}),
+    nv:col(function(h){return h.replace(/ /g,'')==='nvbh'||h==='ten nhan vien ban hang'||h==='ten nhan vien'}),
+    makh:col(function(h){return h==='ma khach hang'}),
     ma:col(function(h){return h==='ma hang'}),
     ten:col(function(h){return h==='ten hang'}),
     dvt:col(function(h){return h==='dvt'}),
@@ -358,7 +382,7 @@ function buildVouchers(text){
     var v=map.get(so);
     if(!v){
       var date=toISODate(row[c.date],dmy);
-      v={so:so,date:date,ym:date?date.slice(0,7):'',khach:str(row,c.kh),nv:str(row,c.nv),
+      v={so:so,date:date,ym:date?date.slice(0,7):'',khach:str(row,c.kh),makh:str(row,c.makh),nv:str(row,c.nv),
          ds:0,tra:0,giam:0,ck:0,total:0,lines:0,items:[],type:typeOf(so)};
       map.set(so,v);
     }
@@ -369,7 +393,9 @@ function buildVouchers(text){
   }
   var all=Array.from(map.values());
   all.forEach(function(v){
-    v.hay=norm([v.so,v.khach,v.nv].concat(v.items.map(function(i){return i.ma+' '+i.ten})).join(' '));
+    v.hay=norm([v.so,v.khach,v.makh,v.nv].concat(v.items.map(function(i){return i.ma+' '+i.ten})).join(' '));
+    v.hayBy={so:norm(v.so),khach:norm(v.khach),makh:norm(v.makh),nv:norm(v.nv),
+             ma:norm(v.items.map(function(i){return i.ma}).join(' ')),ten:norm(v.items.map(function(i){return i.ten}).join(' '))};
   });
   var ok=all.filter(function(v){return v.date});
   ok.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(a.so<b.so?1:-1)});
@@ -434,14 +460,16 @@ function parseReportAOA(aoa){
 }
 /* Tìm kiếm: mọi từ khóa đều phải xuất hiện (không phân biệt dấu, hoa thường) */
 function tokensOf(q){return norm(q).split(' ').filter(Boolean)}
-function matchesVoucher(v,tokens){
-  for(var i=0;i<tokens.length;i++) if(v.hay.indexOf(tokens[i])<0) return false;
+function matchesVoucher(v,tokens,field){
+  var h=(field&&field!=='all'&&v.hayBy)?(v.hayBy[field]||''):v.hay;
+  for(var i=0;i<tokens.length;i++) if(h.indexOf(tokens[i])<0) return false;
   return true;
 }
-function matchedItems(v,tokens){
+function matchedItems(v,tokens,field){
   if(!tokens.length) return [];
+  if(field==='so'||field==='khach'||field==='makh'||field==='nv') return [];
   return v.items.filter(function(it){
-    var h=norm(it.ma+' '+it.ten);
+    var h=norm(field==='ma'?it.ma:field==='ten'?it.ten:it.ma+' '+it.ten);
     return tokens.some(function(t){return h.indexOf(t)>=0});
   });
 }
@@ -482,7 +510,7 @@ function buildPdf(pages){
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
   var TYPES=[['BH','Bán hàng'],['BTL','Trả lại'],['BGG','Giảm giá'],['KHAC','Khác'],['ALL','Tất cả']];
 
-  var S={cfg:{csv:'',api:''},vouchers:[],skipped:0,from:'',to:'',quick:'',type:'BH',status:'missing',q:'',
+  var S={cfg:{csv:'',api:''},vouchers:[],skipped:0,from:'',to:'',quick:'',type:'BH',status:'missing',q:'',qf:'all',
          drive:{},serverMonth:'',lockDate:'',pw:'',csvErr:'',driveErr:'',loaded:false,pending:0};
 
   /* Link mặc định: mọi thiết bị mở trang đều tự dùng, không cần cài lại. Cài đặt tay trên thiết bị vẫn được ưu tiên. */
@@ -626,7 +654,7 @@ function buildPdf(pages){
     $('btnXls').hidden=!S.cfg.api;$('btnLock').hidden=!S.cfg.api;
     var errs=[S.csvErr,S.driveErr].filter(Boolean);
     $('errBox').hidden=!errs.length;$('errBox').textContent=errs.join(' ');
-    $('controls').hidden=!S.loaded;
+    $('controls').hidden=!S.loaded;$('searchRow').hidden=!S.loaded;
     if(!S.loaded){$('list').textContent='';$('summary').textContent='';$('bar').hidden=true;$('lockNotice').hidden=true;$('unmatched').hidden=true;return}
     renderQuick();
 
@@ -650,7 +678,7 @@ function buildPdf(pages){
     var rows=withSt.filter(function(x){
       if(known&&!searching&&S.status==='missing'&&x.st.k!=='missing') return false;
       if(known&&!searching&&S.status==='has'&&x.st.k!=='has') return false;
-      if(searching&&!matchesVoucher(x.v,tokens)) return false;
+      if(searching&&!matchesVoucher(x.v,tokens,S.qf)) return false;
       return true;
     });
 
@@ -701,11 +729,11 @@ function buildPdf(pages){
     main.setAttribute('role','button');main.tabIndex=0;main.setAttribute('aria-label','Xem chi tiết chứng từ '+v.so);
     t.appendChild(el('strong',null,v.so));t.appendChild(statusBadge(st));flagBadges(v,t);
     main.appendChild(t);
-    main.appendChild(el('div','who',v.khach||'(không có tên khách)'));
+    main.appendChild(el('div','who',(v.khach||'(không có tên khách)')+(v.makh?' · '+v.makh:'')));
     main.appendChild(el('div','meta',fmtDate(v.date)+' · '+(v.nv||'chưa có NVBH')+' · '+fmtVND(v.total)+' · '+v.lines+' dòng hàng'));
     var names=v.items.map(function(i){return i.ten||i.ma}).filter(Boolean);
     if(names.length) main.appendChild(el('div','items',names.slice(0,2).join('; ')+(names.length>2?' và '+(names.length-2)+' mặt hàng khác':'')));
-    var hit=matchedItems(v,tokens);
+    var hit=matchedItems(v,tokens,S.qf);
     if(hit.length){
       main.appendChild(el('div','hit','Khớp: '+hit.slice(0,3).map(function(i){return i.ma+' · '+i.ten+(i.sl?' ×'+fmtNum(i.sl):'')}).join(' | ')+(hit.length>3?' (+'+(hit.length-3)+')':'')));
     }
@@ -743,6 +771,7 @@ function buildPdf(pages){
     var b=$('xBadges');b.textContent='';b.appendChild(statusBadge(st));flagBadges(v,b);
     var info=$('xInfo');info.textContent='';
     kvRow(info,'Khách hàng',v.khach||'(không có tên khách)');
+    if(v.makh) kvRow(info,'Mã khách hàng',v.makh);
     kvRow(info,'Ngày bán',fmtDate(v.date));
     kvRow(info,'Nhân viên',v.nv||'—');
     kvRow(info,'Loại',TYPE_LABEL[v.type]||'Khác');
@@ -906,7 +935,7 @@ function buildPdf(pages){
   function xlReset(){
     X={rows:null,busy:false,ready:false};
     $('xlFile').textContent='';$('xlPlan').hidden=true;$('xlGo').disabled=true;$('xlGo').textContent='Ghi vào sheet Báo cáo';
-    $('xlPw').value=S.pw;showMsg('xlMsg','');
+    $('xlPw').value=S.pw;$('xlPwRow').hidden=true;showMsg('xlMsg','');
   }
   function xlPlanView(r,sm,dry){
     var kv=$('xlKv');kv.textContent='';
@@ -948,6 +977,8 @@ function buildPdf(pages){
       if(j.summary&&j.error==='nothing'){xlPlanView(res,j.summary,true);showMsg('xlMsg',errText(j));return}
       if(!j.ok){showMsg('xlMsg',errText(j));return}
       X.rows=res.rows;X.res=res;X.ready=true;
+      X.needPw=!!(j.summary&&j.summary.skippedLocked>0);
+      $('xlPwRow').hidden=!X.needPw;
       xlPlanView(res,j.summary,true);
       $('xlGo').disabled=false;
     }catch(e){
@@ -967,10 +998,10 @@ function buildPdf(pages){
     ev.preventDefault();
     if(!X||!X.ready||X.busy) return;
     var pw=$('xlPw').value;
-    if(!pw){showMsg('xlMsg','Nhập mật khẩu để ghi vào sheet.');return}
+    if(X.needPw&&!pw){showMsg('xlMsg','File có dòng thuộc thời gian đã khóa sổ, nhập mật khẩu để ghi.');return}
     X.busy=true;$('xlGo').disabled=true;$('xlGo').textContent='Đang ghi…';showMsg('xlMsg','');
     try{
-      var j=await post({action:'report',rows:X.rows,password:pw});
+      var j=await post(X.needPw?{action:'report',rows:X.rows,password:pw}:{action:'report',rows:X.rows});
       if(j.ok){
         S.pw=pw;X.ready=false;
         xlPlanView(X.res,j.summary,false);
@@ -981,6 +1012,7 @@ function buildPdf(pages){
         setTimeout(reloadAll,1500);
         return;
       }
+      if(authError(j)){X.needPw=true;$('xlPwRow').hidden=false}
       if(authError(j)&&j.error==='wrong_password') S.pw='';
       if(j.error==='nothing'||j.error==='bad_request'||j.error==='too_large'||j.error==='no_sheet') X.ready=false;
       showMsg('xlMsg',errText(j));
@@ -1107,6 +1139,9 @@ function buildPdf(pages){
   }
   $('dFrom').addEventListener('change',onDates);
   $('dTo').addEventListener('change',onDates);
+  var QF_HINT={all:'Số chứng từ, khách hàng, mã hàng, tên hàng, nhân viên',so:'Nhập số chứng từ',khach:'Nhập tên khách hàng',
+    makh:'Nhập mã khách hàng',nv:'Nhập tên nhân viên',ma:'Nhập mã hàng',ten:'Nhập tên hàng'};
+  $('qf').addEventListener('change',function(){S.qf=this.value;$('q').placeholder=QF_HINT[S.qf]||QF_HINT.all;render()});
   var qTimer=null;
   $('q').addEventListener('input',function(){
     var val=this.value;clearTimeout(qTimer);qTimer=setTimeout(function(){S.q=val;render()},150);
